@@ -557,6 +557,20 @@ async function runRealIntegrationTests() {
     const visitJson1 = await visitRes1.json();
     assert(visitJson1.ip_stored === true, 'Real D1 Analytics: Valid CF-Connecting-IP triggers ip_stored: true');
 
+    // Test /api/presence endpoint alias
+    const presenceReq = new Request('http://localhost/api/presence', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'CF-Connecting-IP': '198.51.100.55'
+      },
+      body: JSON.stringify({ aid: 'aid_presence_test', path: '/' })
+    });
+    const presenceRes = await worker.fetch(presenceReq, env);
+    assert(presenceRes.status === 200, 'Real D1 Analytics: /api/presence accepted (HTTP 200)');
+    const presenceJson = await presenceRes.json();
+    assert(presenceJson.ip_stored === true, 'Real D1 Analytics: /api/presence stores IP');
+
     // Verify raw IP record in SQLite
     const ipRecord = realDb.sqlite.prepare('SELECT ip, path, created_at FROM visitor_ip_records WHERE ip = ?').get(realIp);
     assert(ipRecord && ipRecord.ip === realIp && ipRecord.path === '/portfolio',

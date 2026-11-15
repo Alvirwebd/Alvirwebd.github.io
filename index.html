@@ -5463,20 +5463,24 @@ Duration: 2022 – Present (6th Semester)<br><br>
           path: window.location.pathname || '/'
         });
 
-        // Set deduplication flag immediately to prevent duplicate pings
-        sessionStorage.setItem('alvir_visit_recorded', '1');
-
-        if (navigator.sendBeacon) {
-          const blob = new Blob([payload], { type: 'application/json' });
-          navigator.sendBeacon(`${endpoint}/api/analytics/visit`, blob);
-        } else {
-          fetch(`${endpoint}/api/analytics/visit`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: payload,
-            keepalive: true
-          }).catch(() => {});
-        }
+        // Use modern fetch with keepalive to avoid ad blocker / Brave Shield heuristics on sendBeacon/analytics
+        fetch(`${endpoint}/api/presence`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true
+        }).then((res) => {
+          if (res.ok) {
+            sessionStorage.setItem('alvir_visit_recorded', '1');
+          }
+        }).catch(() => {
+          if (navigator.sendBeacon) {
+            try {
+              const blob = new Blob([payload], { type: 'text/plain' });
+              navigator.sendBeacon(`${endpoint}/api/presence`, blob);
+            } catch (_) {}
+          }
+        });
       } catch (e) {}
     }
 
