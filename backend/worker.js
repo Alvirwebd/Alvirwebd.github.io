@@ -78,8 +78,9 @@ export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '*';
     const allowedOrigin = env.ALLOWED_ORIGIN || '*';
+    const isOriginAllowed = allowedOrigin === '*' || origin === allowedOrigin || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     const corsHeaders = {
-      'Access-Control-Allow-Origin': (allowedOrigin === '*' || origin === allowedOrigin) ? origin : allowedOrigin,
+      'Access-Control-Allow-Origin': isOriginAllowed ? origin : allowedOrigin,
       'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Visitor-Token',
       'Access-Control-Max-Age': '86400',
@@ -355,8 +356,8 @@ export default {
       // STAGE 5.7: VISITOR IP TRACKING & ANONYMOUS ANALYTICS
       // =====================================================================
 
-      // 7. POST /api/analytics/visit (Record visit: raw IP & decoupled anonymous visit)
-      if (request.method === 'POST' && path === '/api/analytics/visit') {
+      // 7. POST /api/presence or /api/analytics/visit (Record visit: raw IP & decoupled anonymous visit)
+      if (request.method === 'POST' && (path === '/api/presence' || path === '/api/analytics/visit')) {
         // Capture IP exclusively via Cloudflare's trusted CF-Connecting-IP.
         // Never fall back to 127.0.0.1 or accept spoofable headers (X-Forwarded-For, X-Real-IP).
         const client = resolveClientIdentity(request);
